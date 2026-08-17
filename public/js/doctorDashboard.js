@@ -26,15 +26,24 @@ const DoctorDashboard = {
       const u = data.user;
       const d = u.doctor_info || {};
 
-      const elName = document.getElementById('doc-dash-name');
-      const elSpec = document.getElementById('doc-dash-spec');
-      const elHosp = document.getElementById('doc-dash-hospital');
-      const elFee = document.getElementById('doc-dash-fee');
+      const elName   = document.getElementById('doc-dash-name');
+      const elSpec   = document.getElementById('doc-dash-spec');
+      const elHosp   = document.getElementById('doc-dash-hospital');
+      const elFee    = document.getElementById('doc-dash-fee');
+      const elAvatar = document.getElementById('doc-dash-avatar');
 
-      if (elName) elName.textContent = u.name || 'Doctor';
-      if (elSpec) elSpec.textContent = d.specialization || 'General Physician';
-      if (elHosp) elHosp.textContent = `Hospital: ${d.hospital || 'Not specified'}`;
-      if (elFee) elFee.textContent = `Fee: ৳${d.fee || 1000}`;
+      if (elName)   elName.textContent   = u.name || 'Doctor';
+      if (elSpec)   elSpec.textContent   = d.specialization || 'General Physician';
+      if (elHosp)   elHosp.textContent   = `Hospital: ${d.hospital || 'Not specified'}`;
+      if (elFee)    elFee.textContent    = `Fee: ৳${d.fee || 1000}`;
+
+      // Update the avatar image if the doctor has a custom profile photo
+      if (elAvatar && u.profile_image) {
+        elAvatar.src = u.profile_image;
+      }
+
+      // Also update navbar avatar
+      Auth.updateNavUI();
 
     } catch (err) {
       console.error(err);
@@ -50,15 +59,22 @@ const DoctorDashboard = {
       const u = data.user || Auth.getUser();
       const d = u.doctor_info || {};
 
-      document.getElementById('doc-edit-name').value = u.name || '';
-      document.getElementById('doc-edit-phone').value = u.phone || '';
-      document.getElementById('doc-edit-spec').value = d.specialization || 'General Physician';
-      document.getElementById('doc-edit-fee').value = d.fee || 1000;
-      document.getElementById('doc-edit-hospital').value = d.hospital || '';
+      document.getElementById('doc-edit-name').value          = u.name || '';
+      document.getElementById('doc-edit-phone').value         = u.phone || '';
+      document.getElementById('doc-edit-spec').value          = d.specialization || 'General Physician';
+      document.getElementById('doc-edit-fee').value           = d.fee || 1000;
+      document.getElementById('doc-edit-hospital').value      = d.hospital || '';
       document.getElementById('doc-edit-qualification').value = d.qualification || 'MBBS';
-      document.getElementById('doc-edit-exp').value = d.experience_years || 5;
-      document.getElementById('doc-edit-time').value = d.available_time || '10:00 AM - 04:00 PM';
-      document.getElementById('doc-edit-about').value = d.about || '';
+      document.getElementById('doc-edit-exp').value           = d.experience_years || 5;
+      document.getElementById('doc-edit-time').value          = d.available_time || '10:00 AM - 04:00 PM';
+      document.getElementById('doc-edit-about').value         = d.about || '';
+
+      // Pre-fill and show the current profile photo in the modal
+      const currentPhoto = u.profile_image || 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&w=200&q=80';
+      const urlInput = document.getElementById('doc-edit-photo-url');
+      const preview  = document.getElementById('doc-edit-avatar-preview');
+      if (urlInput) urlInput.value = u.profile_image || '';
+      if (preview)  preview.src   = currentPhoto;
 
       App.openModal('modal-doctor-profile');
     } catch (err) {
@@ -66,17 +82,53 @@ const DoctorDashboard = {
     }
   },
 
+  previewPhoto(url) {
+    if (!url) return;
+    const preview = document.getElementById('doc-edit-avatar-preview');
+    if (preview) {
+      preview.onerror = () => { preview.src = 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&w=200&q=80'; };
+      preview.src = url;
+    }
+  },
+
+  // Convert a local file to a data-URL so it can be stored as profile_image
+  uploadProfilePhoto(input) {
+    const file = input.files[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      App.showToast('Please select a valid image file.', 'error');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const dataUrl = e.target.result;
+      // Show in sidebar avatar immediately (live preview)
+      const sidebarAvatar = document.getElementById('doc-dash-avatar');
+      if (sidebarAvatar) sidebarAvatar.src = dataUrl;
+      // Show in modal preview
+      const modalPreview = document.getElementById('doc-edit-avatar-preview');
+      if (modalPreview) modalPreview.src = dataUrl;
+      // Store in the URL field so submitProfile picks it up
+      const urlInput = document.getElementById('doc-edit-photo-url');
+      if (urlInput) urlInput.value = dataUrl;
+
+      App.showToast('Photo selected! Save your profile to apply it.', 'success');
+    };
+    reader.readAsDataURL(file);
+  },
+
   async submitProfile(e) {
     e.preventDefault();
-    const name = document.getElementById('doc-edit-name').value;
-    const phone = document.getElementById('doc-edit-phone').value;
-    const specialization = document.getElementById('doc-edit-spec').value;
-    const fee = parseFloat(document.getElementById('doc-edit-fee').value) || 1000.0;
-    const hospital = document.getElementById('doc-edit-hospital').value;
-    const qualification = document.getElementById('doc-edit-qualification').value;
-    const experience_years = parseInt(document.getElementById('doc-edit-exp').value) || 5;
-    const available_time = document.getElementById('doc-edit-time').value;
-    const about = document.getElementById('doc-edit-about').value;
+    const name              = document.getElementById('doc-edit-name').value;
+    const phone             = document.getElementById('doc-edit-phone').value;
+    const profile_image     = document.getElementById('doc-edit-photo-url')?.value || '';
+    const specialization    = document.getElementById('doc-edit-spec').value;
+    const fee               = parseFloat(document.getElementById('doc-edit-fee').value) || 1000.0;
+    const hospital          = document.getElementById('doc-edit-hospital').value;
+    const qualification     = document.getElementById('doc-edit-qualification').value;
+    const experience_years  = parseInt(document.getElementById('doc-edit-exp').value) || 5;
+    const available_time    = document.getElementById('doc-edit-time').value;
+    const about             = document.getElementById('doc-edit-about').value;
 
     try {
       const res = await fetch('/api/doctors/profile', {
@@ -86,19 +138,26 @@ const DoctorDashboard = {
           'Authorization': `Bearer ${Auth.getToken()}`
         },
         body: JSON.stringify({
-          name, phone, specialization, fee, hospital, qualification, experience_years, available_time, about
+          name, phone, profile_image, specialization, fee, hospital,
+          qualification, experience_years, available_time, about
         })
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to update profile.');
 
+      // Sync the updated user (including new profile_image) into localStorage
       const currentUser = Auth.getUser();
-      if (currentUser && name) {
-        currentUser.name = name;
+      if (currentUser) {
+        if (name)          currentUser.name          = name;
+        if (profile_image) currentUser.profile_image = profile_image;
         localStorage.setItem(Auth.userKey, JSON.stringify(currentUser));
-        Auth.updateNavUI();
       }
 
+      // Apply the new avatar to the sidebar immediately
+      const avatarEl = document.getElementById('doc-dash-avatar');
+      if (avatarEl && profile_image) avatarEl.src = profile_image;
+
+      Auth.updateNavUI();
       App.showToast(data.message, 'success');
       App.closeModals();
       this.loadDoctorProfile();

@@ -930,6 +930,7 @@ class HealthcareRequestHandler(http.server.BaseHTTPRequestHandler):
                     user_id = user['user_id']
                     name = body.get('name')
                     phone = body.get('phone')
+                    profile_image = body.get('profile_image')
                     specialization = body.get('specialization')
                     hospital = body.get('hospital')
                     qualification = body.get('qualification')
@@ -943,6 +944,8 @@ class HealthcareRequestHandler(http.server.BaseHTTPRequestHandler):
                         cursor.execute("UPDATE users SET name=? WHERE id=?", (name, user_id))
                     if phone is not None:
                         cursor.execute("UPDATE users SET phone=? WHERE id=?", (phone, user_id))
+                    if profile_image is not None and profile_image.strip():
+                        cursor.execute("UPDATE users SET profile_image=? WHERE id=?", (profile_image, user_id))
 
                     cursor.execute("SELECT id FROM doctors WHERE user_id=?", (user_id,))
                     doc_row = cursor.fetchone()
@@ -984,7 +987,11 @@ class HealthcareRequestHandler(http.server.BaseHTTPRequestHandler):
                             cursor.execute(f"UPDATE doctors SET {', '.join(updates)} WHERE user_id=?", params)
 
                     conn.commit()
-                    return self.send_json({"message": "Doctor profile updated successfully!"})
+
+                    # Return updated user so front-end can refresh avatar immediately
+                    cursor.execute("SELECT id, name, email, role, phone, profile_image FROM users WHERE id=?", (user_id,))
+                    updated_user = dict(cursor.fetchone())
+                    return self.send_json({"message": "Doctor profile updated successfully!", "user": updated_user})
 
                 # Patient Profile Update
                 elif path == '/api/patient/profile':
