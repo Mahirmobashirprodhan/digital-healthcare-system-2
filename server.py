@@ -311,13 +311,21 @@ class HealthcareRequestHandler(http.server.BaseHTTPRequestHandler):
                 elif path == '/api/blood-donors':
                     sql = "SELECT * FROM blood_donors WHERE is_available=1"
                     params = []
-                    if 'blood_group' in query and query['blood_group'][0]:
-                        sql += " AND blood_group = ?"
-                        params.append(query['blood_group'][0])
-                    if 'city' in query and query['city'][0]:
-                        sql += " AND city LIKE ?"
-                        params.append(f"%{query['city'][0]}%")
                     
+                    if 'blood_group' in query and query['blood_group'][0]:
+                        raw_bg = query['blood_group'][0].replace(' ', '+').strip().upper()
+                        if raw_bg:
+                            sql += " AND UPPER(blood_group) = ?"
+                            params.append(raw_bg)
+                            
+                    if 'city' in query and query['city'][0]:
+                        search_loc = query['city'][0].strip()
+                        if search_loc:
+                            sql += " AND (city LIKE ? OR area LIKE ?)"
+                            params.append(f"%{search_loc}%")
+                            params.append(f"%{search_loc}%")
+                    
+                    sql += " ORDER BY id DESC"
                     cursor.execute(sql, params)
                     return self.send_json({"donors": [dict(r) for r in cursor.fetchall()]})
 
@@ -745,20 +753,32 @@ class HealthcareRequestHandler(http.server.BaseHTTPRequestHandler):
 
                 # 12. Register Blood Donor
                 elif path == '/api/blood-donors' or path == '/api/blood-donors/register':
-                    name = body.get('name')
-                    blood_group = body.get('blood_group')
-                    city = body.get('city')
-                    area = body.get('area')
-                    phone = body.get('phone')
-                    last_donated = body.get('last_donated', 'Never')
+                    name = (body.get('name') or '').strip()
+                    blood_group = (body.get('blood_group') or '').strip().upper()
+                    city = (body.get('city') or '').strip()
+                    area = (body.get('area') or '').strip()
+                    phone = (body.get('phone') or '').strip()
+                    last_donated = (body.get('last_donated') or 'Never').strip() or 'Never'
+
+                    valid_blood_groups = ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-']
+                    if not name:
+                        return self.send_error_json("Donor full name is required", 400)
+                    if not blood_group or blood_group not in valid_blood_groups:
+                        return self.send_error_json("Valid blood group is required (A+, A-, B+, B-, O+, O-, AB+, AB-)", 400)
+                    if not city:
+                        return self.send_error_json("City is required", 400)
+                    if not area:
+                        return self.send_error_json("Local area/thana is required", 400)
+                    if not phone:
+                        return self.send_error_json("Phone number is required", 400)
 
                     cursor.execute("""
-                    INSERT INTO blood_donors (name, blood_group, city, area, phone, last_donated)
-                    VALUES (?, ?, ?, ?, ?, ?)
+                    INSERT INTO blood_donors (name, blood_group, city, area, phone, last_donated, is_available)
+                    VALUES (?, ?, ?, ?, ?, ?, 1)
                     """, (name, blood_group, city, area, phone, last_donated))
                     conn.commit()
 
-                    return self.send_json({"message": "Registered as blood donor successfully!"}, 201)
+                    return self.send_json({"message": "Registered as voluntary blood donor successfully!"}, 201)
 
                 # 13. Image Upload Simulation (Cloudinary)
                 elif path == '/api/upload/image':

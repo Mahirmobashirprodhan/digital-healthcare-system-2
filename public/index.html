@@ -161,27 +161,28 @@
       </div>
 
       <div class="filter-bar">
-        <input type="text" id="filter-name" class="form-control" placeholder="Search doctor by name or hospital..."
-          oninput="DoctorSearch.fetchDoctors({ name: this.value, department: document.getElementById('filter-dept').value })">
+        <input type="text" id="filter-name" class="form-control" placeholder="Search doctor by name, hospital, or specialty..."
+          oninput="DoctorSearch.fetchDoctors()" onkeydown="if(event.key==='Enter') DoctorSearch.fetchDoctors()">
 
-        <select id="filter-dept" class="form-control"
-          onchange="DoctorSearch.fetchDoctors({ department: this.value, name: document.getElementById('filter-name').value })">
+        <select id="filter-dept" class="form-control" onchange="DoctorSearch.fetchDoctors()">
           <option value="">All Departments</option>
           <option value="Cardiology">Cardiology</option>
           <option value="Neurology">Neurology</option>
           <option value="Pediatrics">Pediatrics</option>
           <option value="Gynecology">Gynecology</option>
           <option value="Orthopedics">Orthopedics</option>
+          <option value="Medicine">General Medicine</option>
+          <option value="Psychiatrist">Psychiatry</option>
         </select>
 
-        <select id="filter-fee" class="form-control" onchange="DoctorSearch.fetchDoctors({ max_fee: this.value })">
+        <select id="filter-fee" class="form-control" onchange="DoctorSearch.fetchDoctors()">
           <option value="">Any Fee Range</option>
-          <option value="1000">Under ৳1000</option>
-          <option value="1200">Under ৳1200</option>
-          <option value="1500">Under ৳1500</option>
+          <option value="1000">Up to ৳1000</option>
+          <option value="1200">Up to ৳1200</option>
+          <option value="1500">Up to ৳1500</option>
         </select>
 
-        <button class="btn btn-primary" onclick="DoctorSearch.fetchDoctors()">Reset Filters</button>
+        <button class="btn btn-secondary" onclick="DoctorSearch.resetFilters()">Reset Filters</button>
       </div>
 
       <div id="search-doctors-results">
@@ -1149,70 +1150,96 @@
 
   <!-- 9. BLOOD DONOR MODAL -->
   <div id="modal-blood-donor" class="modal-overlay">
-    <div class="modal-content" style="max-width: 650px;">
+    <div class="modal-content" style="max-width: 660px;">
       <div class="modal-header">
         <h3 class="modal-title">🩸 Emergency Blood Bank & Donors</h3>
         <button class="close-btn" onclick="App.closeModals()">✕</button>
       </div>
 
-      <div class="filter-bar" style="grid-template-columns: 1fr 1fr auto;">
-        <select id="bd-search-group" class="form-control">
-          <option value="">All Blood Groups</option>
-          <option value="A+">A+</option>
-          <option value="A-">A-</option>
-          <option value="B+">B+</option>
-          <option value="B-">B-</option>
-          <option value="O+">O+</option>
-          <option value="O-">O-</option>
-          <option value="AB+">AB+</option>
-          <option value="AB-">AB-</option>
-        </select>
-        <input type="text" id="bd-search-city" class="form-control" placeholder="City or Area (e.g. Dhanmondi)">
-        <button class="btn btn-primary btn-sm" onclick="
-          const group = document.getElementById('bd-search-group').value;
-          const city = document.getElementById('bd-search-city').value;
-          fetch(`/api/blood-donors?blood_group=${group}&city=${city}`).then(r => r.json()).then(d => {
-            const list = document.getElementById('blood-donors-results');
-            list.innerHTML = d.donors.map(donor => `
-              <div style='background: var(--bg-primary); padding: 0.75rem 1rem; border-radius: var(--radius-md); border: 1px solid var(--border-color); margin-bottom: 0.5rem; display: flex; justify-content: space-between; align-items: center;'>
-                <div>
-                  <strong style='font-size: 1.05rem;'>${donor.name}</strong> <span class='badge badge-rejected'>${donor.blood_group}</span>
-                  <div style='font-size: 0.8rem; color: var(--text-secondary);'>${donor.area}, ${donor.city} • Last Donated: ${donor.last_donated}</div>
-                </div>
-                <div style='background: var(--bg-secondary); padding: 0.35rem 0.65rem; border-radius: var(--radius-sm); border: 1px solid var(--border-color); font-weight: 600; font-size: 0.85rem; color: var(--text-primary); display: flex; align-items: center; gap: 0.4rem;'><span>📞</span> <span>${donor.phone}</span></div>
-              </div>
-            `).join('');
-          });
-        ">Search</button>
+      <!-- Search Section -->
+      <div style="margin-bottom: 1.25rem;">
+        <p style="font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 0.75rem;">Search available voluntary blood donors by blood group and city:</p>
+        <div class="filter-bar" style="grid-template-columns: 1fr 1fr auto; gap: 0.75rem; align-items: flex-end;">
+          <div>
+            <label class="form-label" style="font-size: 0.8rem;">Blood Group</label>
+            <select id="bd-search-group" class="form-control">
+              <option value="">All Blood Groups</option>
+              <option value="A+">A+</option>
+              <option value="A-">A-</option>
+              <option value="B+">B+</option>
+              <option value="B-">B-</option>
+              <option value="O+">O+</option>
+              <option value="O-">O-</option>
+              <option value="AB+">AB+</option>
+              <option value="AB-">AB-</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label" style="font-size: 0.8rem;">City / Area</label>
+            <input type="text" id="bd-search-city" class="form-control" placeholder="e.g. Dhaka, Mirpur..."
+              onkeydown="if(event.key==='Enter') App.searchBloodDonors()">
+          </div>
+          <button class="btn btn-primary btn-sm" style="height: 42px;" onclick="App.searchBloodDonors()">🔍 Search</button>
+        </div>
       </div>
 
-      <div id="blood-donors-results" style="max-height: 250px; overflow-y: auto; margin-bottom: 1.5rem;">
-        <!-- Injected via JS -->
+      <!-- Results -->
+      <div id="blood-donors-results" style="max-height: 240px; overflow-y: auto; margin-bottom: 1.25rem; min-height: 60px;">
+        <div style="text-align: center; color: var(--text-muted); padding: 1.5rem; font-size: 0.88rem;">
+          Use the filters above to search for donors.
+        </div>
       </div>
 
-      <hr style="border-color: var(--border-color); margin-bottom: 1rem;">
-      <h4 style="font-size: 1rem; margin-bottom: 0.75rem;">Register as a Voluntary Blood Donor</h4>
-      <form id="form-blood-donor">
+      <div style="text-align: right; margin-bottom: 1rem;">
+        <a href="/blood-donors" class="btn btn-secondary btn-sm">🩸 Full Blood Donor Page →</a>
+      </div>
+
+      <hr style="border-color: var(--border-color); margin-bottom: 1.25rem;">
+      <h4 style="font-size: 1rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">❤️ Register as a Voluntary Blood Donor</h4>
+      <form id="form-blood-donor" onsubmit="App.registerBloodDonorModal(event)">
         <div class="form-row">
-          <input type="text" id="donor-name" class="form-control" placeholder="Your Name" required>
-          <select id="donor-bg" class="form-control" required>
-            <option value="A+">A+</option>
-            <option value="B+">B+</option>
-            <option value="O+">O+</option>
-            <option value="O-">O-</option>
-            <option value="AB+">AB+</option>
-          </select>
+          <div class="form-group">
+            <label class="form-label">Full Name *</label>
+            <input type="text" id="donor-name" class="form-control" placeholder="e.g. Rahat Ahmed" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Blood Group *</label>
+            <select id="donor-bg" class="form-control" required>
+              <option value="">— Select —</option>
+              <option value="A+">A+</option>
+              <option value="A-">A-</option>
+              <option value="B+">B+</option>
+              <option value="B-">B-</option>
+              <option value="O+">O+</option>
+              <option value="O-">O-</option>
+              <option value="AB+">AB+</option>
+              <option value="AB-">AB-</option>
+            </select>
+          </div>
         </div>
-        <div class="form-row" style="margin-top: 0.5rem;">
-          <input type="text" id="donor-city" class="form-control" placeholder="City" required>
-          <input type="text" id="donor-area" class="form-control" placeholder="Area" required>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">City *</label>
+            <input type="text" id="donor-city" class="form-control" placeholder="e.g. Dhaka" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Area / Thana *</label>
+            <input type="text" id="donor-area" class="form-control" placeholder="e.g. Mirpur-10" required>
+          </div>
         </div>
-        <div class="form-row" style="margin-top: 0.5rem;">
-          <input type="text" id="donor-phone" class="form-control" placeholder="Phone Number" required>
-          <input type="date" id="donor-last-donated" class="form-control">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Phone *</label>
+            <input type="tel" id="donor-phone" class="form-control" placeholder="+8801712345678" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Last Donated (Optional)</label>
+            <input type="date" id="donor-last-donated" class="form-control">
+          </div>
         </div>
-        <button type="submit" class="btn btn-secondary btn-sm" style="width: 100%; margin-top: 0.75rem;">Register as
-          Donor</button>
+        <button type="submit" id="btn-modal-donor-register" class="btn btn-rose" style="width: 100%; margin-top: 0.5rem;">
+          ❤️ Register as Donor
+        </button>
       </form>
     </div>
   </div>

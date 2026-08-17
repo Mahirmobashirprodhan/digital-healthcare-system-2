@@ -128,6 +128,81 @@ const App = {
     }, 4000);
   },
 
+  async searchBloodDonors() {
+    const group = (document.getElementById('bd-search-group')?.value || '').trim();
+    const city = (document.getElementById('bd-search-city')?.value || '').trim();
+    const list = document.getElementById('blood-donors-results');
+    if (!list) return;
+
+    list.innerHTML = '<div style="text-align:center; padding: 1rem; color: var(--text-muted);">Searching donors...</div>';
+
+    try {
+      const res = await fetch(`/api/blood-donors?blood_group=${encodeURIComponent(group)}&city=${encodeURIComponent(city)}`);
+      const data = await res.json();
+      const donors = data.donors || [];
+
+      if (donors.length === 0) {
+        list.innerHTML = `
+          <div style="text-align: center; padding: 1.5rem; background: var(--bg-secondary); border-radius: var(--radius-md); border: 1px dashed var(--border-color);">
+            <div style="font-size: 1.5rem; margin-bottom: 0.25rem;">🩸</div>
+            <p style="color: var(--text-secondary); font-size: 0.88rem; margin:0;">No donors found matching criteria.</p>
+          </div>
+        `;
+        return;
+      }
+
+      list.innerHTML = donors.map(donor => `
+        <div style="background: var(--bg-primary); padding: 0.75rem 1rem; border-radius: var(--radius-md); border: 1px solid var(--border-color); margin-bottom: 0.5rem; display: flex; justify-content: space-between; align-items: center;">
+          <div>
+            <strong style="font-size: 1.05rem;">${donor.name}</strong> <span class="badge badge-rejected" style="font-weight: 700;">${donor.blood_group}</span>
+            <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.2rem;">📍 ${donor.area ? donor.area + ', ' : ''}${donor.city} • Last Donated: ${donor.last_donated || 'Never'}</div>
+          </div>
+          <div style="background: var(--bg-secondary); padding: 0.35rem 0.65rem; border-radius: var(--radius-sm); border: 1px solid var(--border-color); font-weight: 600; font-size: 0.85rem; color: var(--text-primary); display: flex; align-items: center; gap: 0.4rem;">
+            <span>📞</span> <span>${donor.phone}</span>
+          </div>
+        </div>
+      `).join('');
+    } catch (err) {
+      list.innerHTML = `<div style="color: var(--accent-rose); text-align: center; padding: 1rem;">Failed to load donors: ${err.message}</div>`;
+    }
+  },
+
+  async registerBloodDonorModal(e) {
+    if (e) e.preventDefault();
+    const name = document.getElementById('donor-name')?.value.trim();
+    const blood_group = document.getElementById('donor-bg')?.value;
+    const city = document.getElementById('donor-city')?.value.trim();
+    const area = document.getElementById('donor-area')?.value.trim();
+    const phone = document.getElementById('donor-phone')?.value.trim();
+    const last_donated = document.getElementById('donor-last-donated')?.value || 'Never';
+
+    if (!name || !blood_group || !city || !area || !phone) {
+      App.showToast('Please fill all required donor fields.', 'error');
+      return;
+    }
+
+    const btn = document.getElementById('btn-modal-donor-register');
+    if (btn) { btn.disabled = true; btn.textContent = 'Registering...'; }
+
+    try {
+      const res = await fetch('/api/blood-donors', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, blood_group, city, area, phone, last_donated })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to register as blood donor.');
+
+      App.showToast(data.message || 'Registered as voluntary blood donor successfully!', 'success');
+      document.getElementById('form-blood-donor')?.reset();
+      this.searchBloodDonors();
+    } catch (err) {
+      App.showToast(err.message, 'error');
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = '❤️ Register as Donor'; }
+    }
+  },
+
   setupListeners() {
     // Auth Form Login
     document.getElementById('form-login')?.addEventListener('submit', (e) => {
@@ -289,28 +364,8 @@ const App = {
     });
 
     // Blood Donor Registration Form
-    document.getElementById('form-blood-donor')?.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const body = {
-        name: document.getElementById('donor-name').value,
-        blood_group: document.getElementById('donor-bg').value,
-        city: document.getElementById('donor-city').value,
-        area: document.getElementById('donor-area').value,
-        phone: document.getElementById('donor-phone').value,
-        last_donated: document.getElementById('donor-last-donated').value
-      };
-      try {
-        const res = await fetch('/api/blood-donors/register', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body)
-        });
-        const data = await res.json();
-        App.showToast(data.message, 'success');
-        App.closeModals();
-      } catch (err) {
-        App.showToast(err.message, 'error');
-      }
+    document.getElementById('form-blood-donor')?.addEventListener('submit', (e) => {
+      this.registerBloodDonorModal(e);
     });
 
     // Medicine Reminder Form

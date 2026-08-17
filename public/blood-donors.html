@@ -12,6 +12,60 @@
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/dashboard.css">
   <link rel="stylesheet" href="css/consultation.css">
+
+  <style>
+    .blood-donor-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      transition: box-shadow 0.2s, border-color 0.2s;
+    }
+    .blood-donor-card:hover {
+      border-color: rgba(244, 63, 94, 0.45);
+      box-shadow: 0 4px 20px rgba(244, 63, 94, 0.12);
+    }
+    .blood-group-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(244, 63, 94, 0.15);
+      color: var(--accent-rose);
+      border: 1px solid rgba(244, 63, 94, 0.35);
+      border-radius: 6px;
+      font-weight: 800;
+      font-size: 0.85rem;
+      padding: 0.2rem 0.55rem;
+      letter-spacing: 0.03em;
+    }
+    .donor-phone-display {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: var(--bg-primary);
+      padding: 0.45rem 0.9rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+    .page-hero {
+      background: linear-gradient(135deg, rgba(244,63,94,0.08) 0%, rgba(14,165,233,0.06) 100%);
+      border-bottom: 1px solid var(--border-color);
+      padding: 3rem 2rem;
+      margin: -1.5rem -1.5rem 2.5rem;
+    }
+    @media (max-width: 768px) {
+      .blood-donor-card { flex-direction: column; align-items: flex-start; }
+      .donor-phone-display { width: 100%; }
+    }
+  </style>
 </head>
 
 <body>
@@ -29,37 +83,28 @@
     <button class="nav-toggle-btn" id="nav-toggle-btn" aria-label="Toggle navigation">☰</button>
 
     <ul class="nav-links" id="nav-links">
-      <li><a class="nav-link" id="nav-link-home" href="/">Home</a></li>
-      <li><a class="nav-link" id="nav-link-search" href="/#search">Find Doctors</a></li>
-      <li><a class="nav-link active" id="nav-link-blood-donors" href="/blood-donors">Blood Donors</a></li>
-      <li><a class="nav-link" id="nav-link-home-care" href="/home-care">Home Care</a></li>
-      <li><a class="nav-link" onclick="App.openModal('modal-contact')">Contact Us</a></li>
-      <li><a class="nav-link" id="nav-link-patient" style="display:none;"
-          onclick="App.navigateTo('patient-dashboard')">My Dashboard</a></li>
-      <li><a class="nav-link" id="nav-link-doctor" style="display:none;"
-          onclick="App.navigateTo('doctor-dashboard')">Doctor Portal</a></li>
-      <li><a class="nav-link" id="nav-link-admin" style="display:none;"
-          onclick="App.navigateTo('admin-dashboard')">Admin Panel</a></li>
+      <li><a class="nav-link" href="/">Home</a></li>
+      <li><a class="nav-link" href="/#search">Find Doctors</a></li>
+      <li><a class="nav-link active" href="/blood-donors">Blood Donors</a></li>
+      <li><a class="nav-link" href="/home-care">Home Care</a></li>
+      <li><a class="nav-link" href="/" onclick="event.preventDefault(); window.location.href='/';">Contact Us</a></li>
     </ul>
 
     <div class="nav-actions">
-      <button class="btn btn-secondary btn-sm" onclick="App.toggleTheme()" title="Toggle Dark/Light Mode">🌙 /
-        ☀️</button>
-      <div id="nav-auth-container">
-        <!-- Auth buttons injected by JS -->
-      </div>
+      <button class="btn btn-secondary btn-sm" onclick="BloodDonorPage.toggleTheme()" title="Toggle Dark/Light Mode">🌙 / ☀️</button>
+      <a href="/" class="btn btn-primary btn-sm">🏠 Back to App</a>
     </div>
   </nav>
 
   <!-- Main Container -->
   <main class="main-container">
-    
+
     <!-- Hero Section -->
     <div class="page-hero">
       <div style="max-width: 800px;">
         <span class="badge badge-rejected" style="margin-bottom: 0.75rem; font-size: 0.85rem;">🩸 Emergency Lifesaver Network</span>
         <h1 style="font-size: 2.2rem; font-weight: 800; margin-bottom: 1rem; font-family: 'Outfit', sans-serif;">
-          Find Emergency Blood Donors & Save Lives
+          Find Emergency Blood Donors &amp; Save Lives
         </h1>
         <p style="color: var(--text-secondary); font-size: 1.05rem; margin-bottom: 1.5rem; line-height: 1.7;">
           Connect with registered voluntary blood donors across Bangladesh instantly. Filter by blood group and local area, or join our community of active blood donors to save lives.
@@ -67,7 +112,7 @@
 
         <div style="display: flex; gap: 2rem; flex-wrap: wrap; margin-top: 1rem;">
           <div>
-            <h3 style="font-size: 1.6rem; color: var(--accent-rose); font-weight: 800;">1,250+</h3>
+            <h3 id="hero-donor-count" style="font-size: 1.6rem; color: var(--accent-rose); font-weight: 800;">Loading...</h3>
             <p style="font-size: 0.85rem; color: var(--text-secondary);">Registered Donors</p>
           </div>
           <div>
@@ -88,7 +133,7 @@
         🔍 Search Available Donors
       </h2>
 
-      <div class="filter-bar" style="grid-template-columns: 1fr 1fr auto; gap: 1rem; align-items: center;">
+      <div class="filter-bar" style="grid-template-columns: 1fr 1fr auto; gap: 1rem; align-items: flex-end;">
         <div>
           <label class="form-label">Blood Group</label>
           <select id="page-bd-search-group" class="form-control">
@@ -106,30 +151,34 @@
 
         <div>
           <label class="form-label">City or Area</label>
-          <input type="text" id="page-bd-search-city" class="form-control" placeholder="e.g. Dhanmondi, Gulshan, Uttara, Chattogram">
+          <input type="text" id="page-bd-search-city" class="form-control"
+            placeholder="e.g. Dhaka, Chattogram, Uttara, Mirpur"
+            onkeydown="if(event.key==='Enter') BloodDonorPage.searchDonors()">
         </div>
 
-        <div style="align-self: flex-end;">
-          <button class="btn btn-primary" style="height: 44px;" onclick="BloodDonorPage.searchDonors()">🔍 Search Donors</button>
+        <div>
+          <button class="btn btn-primary" style="height: 44px; padding: 0 1.5rem;"
+            onclick="BloodDonorPage.searchDonors()">🔍 Search Donors</button>
         </div>
       </div>
     </div>
 
-    <!-- Search Results Grid -->
+    <!-- Search Results -->
     <div style="margin-bottom: 3rem;">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
         <h3 style="font-size: 1.2rem; font-weight: 700;">Matching Voluntary Donors</h3>
         <span id="donor-count-badge" class="badge badge-patient">Loading...</span>
       </div>
 
-      <div id="page-blood-donors-results" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1.25rem;">
+      <div id="page-blood-donors-results"
+        style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1.25rem;">
         <!-- Injected via JavaScript -->
       </div>
     </div>
 
-    <!-- Two-Column Section: Registration & Eligibility -->
+    <!-- Two-Column: Registration + Eligibility -->
     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-bottom: 3rem;" class="form-row">
-      
+
       <!-- Registration Form Card -->
       <div class="card-panel">
         <h2 style="font-size: 1.25rem; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
@@ -139,16 +188,18 @@
           Join our emergency donor registry. Your contact info will be accessible to patients needing urgent blood transfusions.
         </p>
 
-        <form id="page-form-blood-donor">
+        <form id="page-form-blood-donor" onsubmit="BloodDonorPage.registerDonor(event)">
           <div class="form-group">
             <label class="form-label">Full Name *</label>
-            <input type="text" id="page-donor-name" class="form-control" placeholder="e.g. Shakib Ahmed" required>
+            <input type="text" id="page-donor-name" class="form-control"
+              placeholder="e.g. Shakib Ahmed" required minlength="2">
           </div>
 
           <div class="form-row">
             <div class="form-group">
               <label class="form-label">Blood Group *</label>
               <select id="page-donor-group" class="form-control" required>
+                <option value="">— Select —</option>
                 <option value="A+">A+</option>
                 <option value="A-">A-</option>
                 <option value="B+">B+</option>
@@ -161,30 +212,45 @@
             </div>
             <div class="form-group">
               <label class="form-label">City *</label>
-              <input type="text" id="page-donor-city" class="form-control" placeholder="e.g. Dhaka" required>
+              <input type="text" id="page-donor-city" class="form-control"
+                placeholder="e.g. Dhaka" required>
             </div>
           </div>
 
           <div class="form-row">
             <div class="form-group">
-              <label class="form-label">Local Area / Thana *</label>
-              <input type="text" id="page-donor-area" class="form-control" placeholder="e.g. Mirpur" required>
+              <label class="form-label">Area / Thana *</label>
+              <input type="text" id="page-donor-area" class="form-control"
+                placeholder="e.g. Mirpur-10" required>
             </div>
             <div class="form-group">
               <label class="form-label">Contact Phone *</label>
-              <input type="text" id="page-donor-phone" class="form-control" placeholder="+8801712345678" required>
+              <input type="tel" id="page-donor-phone" class="form-control"
+                placeholder="+8801712345678" required pattern="[0-9+\-\s]{7,20}">
             </div>
           </div>
 
           <div class="form-group">
             <label class="form-label">Last Donated Date (Optional)</label>
-            <input type="date" id="page-donor-last-date" class="form-control">
+            <input type="date" id="page-donor-last-date" class="form-control"
+              max="">
           </div>
 
-          <button type="submit" class="btn btn-rose" style="width: 100%; font-size: 1rem; padding: 0.85rem;">
+          <button type="submit" id="btn-donor-register" class="btn btn-rose"
+            style="width: 100%; font-size: 1rem; padding: 0.85rem; margin-top: 0.5rem;">
             ❤️ Submit Voluntary Registration
           </button>
         </form>
+
+        <!-- Success message shown after submit -->
+        <div id="donor-success-msg" style="display:none; margin-top: 1rem; background: rgba(16,185,129,0.12);
+          border: 1px solid var(--accent-emerald); border-radius: var(--radius-md); padding: 1rem; text-align: center;">
+          <div style="font-size: 1.5rem; margin-bottom: 0.25rem;">✅</div>
+          <strong style="color: var(--accent-emerald);">Registration Successful!</strong>
+          <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.35rem;">
+            Thank you for joining our lifesaver network. Your profile is now active and visible to patients.
+          </p>
+        </div>
       </div>
 
       <!-- Guidelines & Hotline Card -->
@@ -198,7 +264,7 @@
           </p>
           <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
             <a href="tel:999" class="btn btn-rose btn-sm">📞 Call National Emergency 999</a>
-            <button class="btn btn-secondary btn-sm" onclick="App.openModal('modal-emergency')">🚨 Open Emergency Portal</button>
+            <a href="tel:+8801711000000" class="btn btn-secondary btn-sm">🏥 ICU Ambulance Hotline</a>
           </div>
         </div>
 
@@ -223,6 +289,20 @@
               <span style="color: var(--accent-emerald);">✔</span>
               <span><strong>Hemoglobin:</strong> Minimum 12.5 g/dL with normal blood pressure and temperature.</span>
             </li>
+            <li style="display: flex; gap: 0.6rem;">
+              <span style="color: var(--accent-emerald);">✔</span>
+              <span><strong>Health:</strong> No active infections, chronic illness, or transmissible diseases.</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="card-panel" style="background: rgba(14,165,233,0.07); border-color: rgba(14,165,233,0.2);">
+          <h3 style="font-size: 1rem; color: var(--accent-blue); margin-bottom: 0.5rem;">💙 Why Donate Blood?</h3>
+          <ul style="list-style-type: none; display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.87rem; color: var(--text-secondary);">
+            <li>🫀 One donation can save up to <strong>3 lives</strong></li>
+            <li>🔄 Your body replenishes blood within <strong>24–48 hours</strong></li>
+            <li>❤️ O-negative donors are <strong>universal emergency donors</strong></li>
+            <li>🩺 Free health checkup (blood pressure, hemoglobin) at each donation</li>
           </ul>
         </div>
       </div>
@@ -231,123 +311,190 @@
 
   </main>
 
-  <!-- Modals -->
-  <!-- Auth Modal -->
-  <div id="modal-auth" class="modal-overlay">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h3 class="modal-title" id="auth-modal-title">🔐 Patient & Doctor Access</h3>
-        <button class="close-btn" onclick="App.closeModals()">✕</button>
-      </div>
-
-      <div class="auth-tabs">
-        <div class="auth-tab active" id="auth-tab-login" onclick="App.openAuthModal('login')">Log In</div>
-        <div class="auth-tab" id="auth-tab-register" onclick="App.openAuthModal('register')">Create Account</div>
-      </div>
-
-      <!-- Login Form -->
-      <form id="form-login">
-        <div class="form-group">
-          <label class="form-label">Email Address</label>
-          <input type="email" id="login-email" class="form-control" placeholder="user@example.com" required>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Password</label>
-          <input type="password" id="login-password" class="form-control" placeholder="••••••••" required>
-        </div>
-        <button type="submit" class="btn btn-primary" style="width: 100%;">Sign In</button>
-      </form>
-
-      <!-- Register Form -->
-      <form id="form-register" style="display: none;">
-        <div class="form-group">
-          <label class="form-label">Account Role</label>
-          <select id="reg-role" class="form-control">
-            <option value="patient">Patient Account</option>
-            <option value="doctor">Doctor Account</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Full Name</label>
-          <input type="text" id="reg-name" class="form-control" placeholder="Dr. John Doe / Rahat Ali" required>
-        </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label class="form-label">Email</label>
-            <input type="email" id="reg-email" class="form-control" placeholder="name@domain.com" required>
-          </div>
-          <div class="form-group">
-            <label class="form-label">Phone</label>
-            <input type="text" id="reg-phone" class="form-control" placeholder="+8801700000000" required>
-          </div>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Password</label>
-          <input type="password" id="reg-password" class="form-control" placeholder="At least 6 chars" required>
-        </div>
-        <button type="submit" class="btn btn-emerald" style="width: 100%;">Create Account</button>
-      </form>
-    </div>
-  </div>
-
-  <!-- Contact Us Modal -->
-  <div id="modal-contact" class="modal-overlay">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h3 class="modal-title">💬 Contact Healthcare Support</h3>
-        <button class="close-btn" onclick="App.closeModals()">✕</button>
-      </div>
-      <form id="form-contact">
-        <div class="form-group">
-          <label class="form-label">Your Name</label>
-          <input type="text" id="contact-name" class="form-control" placeholder="Your name" required>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Email Address</label>
-          <input type="email" id="contact-email" class="form-control" placeholder="name@example.com" required>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Message</label>
-          <textarea id="contact-message" class="form-control" rows="3" required></textarea>
-        </div>
-        <button type="submit" class="btn btn-primary" style="width: 100%;">Send Message</button>
-      </form>
-    </div>
-  </div>
-
-  <!-- Emergency Modal -->
-  <div id="modal-emergency" class="modal-overlay">
-    <div class="modal-content" style="max-width: 500px; text-align: center;">
-      <div class="modal-header">
-        <h3 class="modal-title" style="color: var(--accent-rose);">🚨 Emergency Ambulance Dispatch</h3>
-        <button class="close-btn" onclick="App.closeModals()">✕</button>
-      </div>
-      <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">
-        Instant hotline to emergency dispatchers, cardiac support, and fast ICU ambulance service.
-      </p>
-      <div style="background: rgba(244, 63, 94, 0.15); border: 2px solid var(--accent-rose); border-radius: var(--radius-lg); padding: 1.25rem; margin-bottom: 1rem;">
-        <div style="font-size: 0.9rem; font-weight: 700; color: var(--accent-rose);">NATIONAL EMERGENCY HEALTHLINE</div>
-        <a href="tel:999" style="font-size: 2.2rem; font-weight: 800; color: var(--text-primary); text-decoration: none;">📞 999</a>
-      </div>
-    </div>
-  </div>
-
-  <!-- Floating 24/7 Emergency Button -->
-  <button class="floating-emergency-btn" onclick="App.openModal('modal-emergency')">
-    🚨 24/7 Emergency
+  <!-- Floating Emergency Button -->
+  <button class="floating-emergency-btn" onclick="window.location.href='tel:999'">
+    🚨 Emergency 999
   </button>
 
-  <!-- JavaScript Application Bundle -->
-  <script src="js/pdfGenerator.js"></script>
-  <script src="js/auth.js"></script>
-  <script src="js/search.js"></script>
-  <script src="js/patientDashboard.js"></script>
-  <script src="js/doctorDashboard.js"></script>
-  <script src="js/adminDashboard.js"></script>
-  <script src="js/videoConsult.js"></script>
-  <script src="js/payment.js"></script>
-  <script src="js/medicineReminder.js"></script>
-  <script src="js/app.js"></script>
+  <!-- JavaScript -->
+  <script>
+    /* ================================================================
+       Standalone BloodDonorPage — no dependency on main app.js
+       ================================================================ */
+    const BloodDonorPage = {
+
+      init() {
+        // Set max date for last donated to today
+        const lastDateInput = document.getElementById('page-donor-last-date');
+        if (lastDateInput) lastDateInput.max = new Date().toISOString().split('T')[0];
+
+        this.searchDonors();
+        this.restoreTheme();
+      },
+
+      restoreTheme() {
+        const saved = localStorage.getItem('theme') || 'dark';
+        document.documentElement.setAttribute('data-theme', saved);
+      },
+
+      toggleTheme() {
+        const current = document.documentElement.getAttribute('data-theme') || 'dark';
+        const next = current === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        localStorage.setItem('theme', next);
+      },
+
+      showToast(message, type = 'success') {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+        const toast = document.createElement('div');
+        toast.className = `toast toast-${type}`;
+        toast.innerHTML = `<span>${message}</span>`;
+        container.appendChild(toast);
+        setTimeout(() => toast.classList.add('show'), 10);
+        setTimeout(() => {
+          toast.classList.remove('show');
+          setTimeout(() => toast.remove(), 400);
+        }, 3500);
+      },
+
+      async searchDonors() {
+        const group = (document.getElementById('page-bd-search-group')?.value || '').trim();
+        const city  = (document.getElementById('page-bd-search-city')?.value || '').trim();
+        const resultsEl = document.getElementById('page-blood-donors-results');
+        const badgeEl   = document.getElementById('donor-count-badge');
+        const heroCount = document.getElementById('hero-donor-count');
+
+        if (!resultsEl) return;
+
+        resultsEl.innerHTML = `
+          <div style="grid-column:1/-1; text-align:center; padding: 2rem; color: var(--text-secondary);">
+            <div style="font-size: 1.5rem; margin-bottom: 0.5rem;">🔍</div>
+            Searching donor registry...
+          </div>`;
+
+        try {
+          const url = `/api/blood-donors?blood_group=${encodeURIComponent(group)}&city=${encodeURIComponent(city)}`;
+          const res = await fetch(url);
+          const data = await res.json();
+          const donors = data.donors || [];
+
+          if (badgeEl) badgeEl.textContent = `${donors.length} Donor${donors.length !== 1 ? 's' : ''} Found`;
+          if (heroCount) heroCount.textContent = donors.length + '+';
+
+          if (donors.length === 0) {
+            resultsEl.innerHTML = `
+              <div style="grid-column:1/-1; background: var(--bg-secondary); border: 1px dashed var(--border-color);
+                padding: 2.5rem; border-radius: var(--radius-md); text-align: center;">
+                <div style="font-size: 2.5rem; margin-bottom: 0.75rem;">🩸</div>
+                <h4 style="font-size: 1.1rem; margin-bottom: 0.5rem;">No Donors Found</h4>
+                <p style="color: var(--text-secondary); font-size: 0.9rem;">
+                  No active donors matched your criteria. Try a different blood group or city,<br>
+                  or be the first to register as a voluntary donor below!
+                </p>
+              </div>`;
+            return;
+          }
+
+          resultsEl.innerHTML = donors.map(d => `
+            <div class="blood-donor-card">
+              <div>
+                <div style="display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.4rem;">
+                  <strong style="font-size: 1.05rem;">${this.escHtml(d.name)}</strong>
+                  <span class="blood-group-badge">${this.escHtml(d.blood_group)}</span>
+                </div>
+                <div style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.25rem;">
+                  📍 ${d.area ? this.escHtml(d.area) + ', ' : ''}${this.escHtml(d.city)}
+                </div>
+                <div style="font-size: 0.78rem; color: var(--text-muted);">
+                  Last Donated: <strong>${this.escHtml(d.last_donated || 'Never')}</strong>
+                </div>
+              </div>
+              <div class="donor-phone-display">
+                📞 <span>${this.escHtml(d.phone)}</span>
+              </div>
+            </div>
+          `).join('');
+
+        } catch (err) {
+          resultsEl.innerHTML = `
+            <div style="grid-column:1/-1; color: var(--accent-rose); text-align: center; padding: 2rem;">
+              ⚠️ Error loading donors: ${err.message}<br>
+              <button class="btn btn-secondary btn-sm" style="margin-top:1rem" onclick="BloodDonorPage.searchDonors()">Retry</button>
+            </div>`;
+        }
+      },
+
+      async registerDonor(e) {
+        e.preventDefault();
+
+        const name       = document.getElementById('page-donor-name').value.trim();
+        const blood_group = document.getElementById('page-donor-group').value;
+        const city       = document.getElementById('page-donor-city').value.trim();
+        const area       = document.getElementById('page-donor-area').value.trim();
+        const phone      = document.getElementById('page-donor-phone').value.trim();
+        const last_donated = document.getElementById('page-donor-last-date').value || 'Never';
+
+        // Validate
+        if (!name || name.length < 2) {
+          this.showToast('Please enter your full name.', 'error'); return;
+        }
+        if (!blood_group) {
+          this.showToast('Please select your blood group.', 'error'); return;
+        }
+        if (!city) {
+          this.showToast('Please enter your city.', 'error'); return;
+        }
+        if (!area) {
+          this.showToast('Please enter your local area.', 'error'); return;
+        }
+        if (!phone || phone.length < 7) {
+          this.showToast('Please enter a valid phone number.', 'error'); return;
+        }
+
+        const btn = document.getElementById('btn-donor-register');
+        if (btn) { btn.disabled = true; btn.textContent = 'Registering...'; }
+
+        try {
+          const res = await fetch('/api/blood-donors', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, blood_group, city, area, phone, last_donated })
+          });
+          const data = await res.json();
+
+          if (!res.ok) throw new Error(data.error || 'Registration failed. Please try again.');
+
+          // Show success UI
+          document.getElementById('page-form-blood-donor').style.display = 'none';
+          const successMsg = document.getElementById('donor-success-msg');
+          if (successMsg) successMsg.style.display = 'block';
+
+          this.showToast('🎉 You are now registered as a voluntary blood donor!', 'success');
+
+          // Refresh donor list to show the new registration
+          setTimeout(() => this.searchDonors(), 600);
+
+        } catch (err) {
+          this.showToast(err.message, 'error');
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = '❤️ Submit Voluntary Registration'; }
+        }
+      },
+
+      escHtml(str) {
+        if (!str) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+    };
+
+    // Boot on page load
+    document.addEventListener('DOMContentLoaded', () => BloodDonorPage.init());
+  </script>
 
 </body>
 

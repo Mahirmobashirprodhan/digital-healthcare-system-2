@@ -5,16 +5,55 @@
 const DoctorSearch = {
   currentDoctors: [],
 
-  async fetchDoctors(params = {}) {
+  async fetchDoctors(overrideParams = {}) {
+    const nameInput = document.getElementById('filter-name');
+    const deptInput = document.getElementById('filter-dept');
+    const feeInput  = document.getElementById('filter-fee');
+
+    const params = {
+      name: nameInput ? nameInput.value.trim() : '',
+      department: deptInput ? deptInput.value.trim() : '',
+      max_fee: feeInput ? feeInput.value.trim() : '',
+      ...overrideParams
+    };
+
+    // Filter out empty params
+    const activeParams = {};
+    for (const [k, v] of Object.entries(params)) {
+      if (v !== '' && v !== null && v !== undefined) {
+        activeParams[k] = v;
+      }
+    }
+
+    const container = document.getElementById('search-doctors-results');
+    if (container) {
+      container.innerHTML = '<div style="text-align:center; padding: 2rem; color: var(--text-muted);"><div style="font-size: 1.5rem; margin-bottom: 0.5rem;">🔍</div>Searching specialist doctors...</div>';
+    }
+
     try {
-      const queryString = new URLSearchParams(params).toString();
-      const res = await fetch(`/api/doctors?${queryString}`);
+      const queryString = new URLSearchParams(activeParams).toString();
+      const res = await fetch(`/api/doctors${queryString ? '?' + queryString : ''}`);
       const data = await res.json();
       this.currentDoctors = data.doctors || [];
       this.renderDoctorsList(this.currentDoctors);
     } catch (err) {
       console.error('Error fetching doctors:', err);
+      if (container) {
+        container.innerHTML = `<div style="text-align: center; padding: 2rem; color: var(--accent-rose);">Failed to load doctors: ${err.message}</div>`;
+      }
     }
+  },
+
+  resetFilters() {
+    const nameInput = document.getElementById('filter-name');
+    const deptInput = document.getElementById('filter-dept');
+    const feeInput  = document.getElementById('filter-fee');
+
+    if (nameInput) nameInput.value = '';
+    if (deptInput) deptInput.value = '';
+    if (feeInput) feeInput.value = '';
+
+    this.fetchDoctors({});
   },
 
   renderDoctorsList(doctors) {
@@ -23,9 +62,11 @@ const DoctorSearch = {
 
     if (doctors.length === 0) {
       container.innerHTML = `
-        <div style="text-align: center; padding: 3rem; color: var(--text-secondary);">
-          <h3>No doctors found matching your criteria.</h3>
-          <p style="margin-top: 0.5rem;">Try adjusting your department or search keyword.</p>
+        <div style="text-align: center; padding: 3rem; color: var(--text-secondary); background: var(--bg-secondary); border-radius: var(--radius-md); border: 1px dashed var(--border-color);">
+          <div style="font-size: 2rem; margin-bottom: 0.5rem;">👨‍⚕️</div>
+          <h3 style="font-size: 1.2rem; margin-bottom: 0.5rem;">No doctors found matching your criteria.</h3>
+          <p style="margin: 0; font-size: 0.9rem;">Try searching with a different name, department, or click "Reset Filters".</p>
+          <button class="btn btn-secondary btn-sm" style="margin-top: 1rem;" onclick="DoctorSearch.resetFilters()">Clear Filters</button>
         </div>
       `;
       return;
@@ -33,21 +74,21 @@ const DoctorSearch = {
 
     container.innerHTML = doctors.map(doc => `
       <div class="doctor-card">
-        <img src="${doc.profile_image}" alt="${doc.name}" class="doctor-card-img">
+        <img src="${doc.profile_image || 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&w=300&q=80'}" alt="${doc.name}" class="doctor-card-img">
         <div class="doctor-card-info">
           <h3>${doc.name}</h3>
-          <div class="doc-specialty">${doc.specialization} • ${doc.qualification}</div>
+          <div class="doc-specialty">${doc.specialization} • ${doc.qualification || 'MBBS'}</div>
           <div class="doc-meta">
-            <span>🏥 ${doc.hospital}</span>
-            <span>⏱ ${doc.experience_years} Years Exp.</span>
-            <span>⭐ ${doc.rating} / 5.0</span>
+            <span>🏥 ${doc.hospital || 'Specialized Clinic'}</span>
+            <span>⏱ ${doc.experience_years || 5} Years Exp.</span>
+            <span>⭐ ${doc.rating || 4.8} / 5.0</span>
           </div>
           <div style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.75rem;">
-            📅 Available: ${Array.isArray(doc.available_days) ? doc.available_days.join(', ') : 'Mon, Wed, Fri'} (${doc.available_time})
+            📅 Available: ${Array.isArray(doc.available_days) ? doc.available_days.join(', ') : 'Mon, Wed, Fri'} (${doc.available_time || '10:00 AM - 04:00 PM'})
           </div>
-          <div style="display: flex; gap: 0.75rem; align-items: center;">
-            <span style="font-weight: 700; color: var(--accent-emerald); font-size: 1.1rem;">৳${doc.fee}</span>
-            <button class="btn btn-primary btn-sm" onclick="DoctorSearch.openBookingModal(${doc.id}, '${doc.name.replace(/'/g, "\\'")}', ${doc.fee})">Book Consultation</button>
+          <div style="display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap;">
+            <span style="font-weight: 700; color: var(--accent-emerald); font-size: 1.1rem;">৳${doc.fee || 1000}</span>
+            <button class="btn btn-primary btn-sm" onclick="DoctorSearch.openBookingModal(${doc.id}, '${doc.name.replace(/'/g, "\\'")}', ${doc.fee || 1000})">Book Consultation</button>
             <button class="btn btn-secondary btn-sm" onclick="DoctorSearch.viewDoctorDetail(${doc.id})">View Profile</button>
           </div>
         </div>
