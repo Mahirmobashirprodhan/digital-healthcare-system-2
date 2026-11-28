@@ -37,9 +37,9 @@ const DoctorDashboard = {
       if (elHosp)   elHosp.textContent   = `Hospital: ${d.hospital || 'Not specified'}`;
       if (elFee)    elFee.textContent    = `Fee: ৳${d.fee || 1000}`;
 
-      // Update the avatar image if the doctor has a custom profile photo
-      if (elAvatar && u.profile_image) {
-        elAvatar.src = u.profile_image;
+      // Update the avatar image if the doctor has a custom profile photo, otherwise neutral doctor icon
+      if (elAvatar) {
+        elAvatar.src = u.profile_image || "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='60' fill='%230ea5e9' fill-opacity='0.15'/><circle cx='60' cy='46' r='20' fill='%230ea5e9'/><path d='M25 105c0-19.33 15.67-35 35-35s35 15.67 35 35' fill='%230ea5e9'/><path d='M56 46h8M60 42v8' stroke='white' stroke-width='2.5' stroke-linecap='round'/></svg>";
       }
 
       // Also update navbar avatar
@@ -70,7 +70,8 @@ const DoctorDashboard = {
       document.getElementById('doc-edit-about').value         = d.about || '';
 
       // Pre-fill and show the current profile photo in the modal
-      const currentPhoto = u.profile_image || 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&w=200&q=80';
+      const defaultIcon = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='60' fill='%230ea5e9' fill-opacity='0.15'/><circle cx='60' cy='46' r='20' fill='%230ea5e9'/><path d='M25 105c0-19.33 15.67-35 35-35s35 15.67 35 35' fill='%230ea5e9'/><path d='M56 46h8M60 42v8' stroke='white' stroke-width='2.5' stroke-linecap='round'/></svg>";
+      const currentPhoto = u.profile_image || defaultIcon;
       const urlInput = document.getElementById('doc-edit-photo-url');
       const preview  = document.getElementById('doc-edit-avatar-preview');
       if (urlInput) urlInput.value = u.profile_image || '';
@@ -83,11 +84,11 @@ const DoctorDashboard = {
   },
 
   previewPhoto(url) {
-    if (!url) return;
+    const defaultIcon = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='60' fill='%230ea5e9' fill-opacity='0.15'/><circle cx='60' cy='46' r='20' fill='%230ea5e9'/><path d='M25 105c0-19.33 15.67-35 35-35s35 15.67 35 35' fill='%230ea5e9'/><path d='M56 46h8M60 42v8' stroke='white' stroke-width='2.5' stroke-linecap='round'/></svg>";
     const preview = document.getElementById('doc-edit-avatar-preview');
     if (preview) {
-      preview.onerror = () => { preview.src = 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&w=200&q=80'; };
-      preview.src = url;
+      preview.onerror = () => { preview.src = defaultIcon; };
+      preview.src = url ? url : defaultIcon;
     }
   },
 

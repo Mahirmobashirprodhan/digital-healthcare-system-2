@@ -2,6 +2,8 @@
    Doctor Search & Filtering System
    ========================================================================== */
 
+const DEFAULT_DOCTOR_AVATAR = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='60' fill='%230ea5e9' fill-opacity='0.15'/><circle cx='60' cy='46' r='20' fill='%230ea5e9'/><path d='M25 105c0-19.33 15.67-35 35-35s35 15.67 35 35' fill='%230ea5e9'/><path d='M56 46h8M60 42v8' stroke='white' stroke-width='2.5' stroke-linecap='round'/></svg>";
+
 const DoctorSearch = {
   currentDoctors: [],
 
@@ -74,7 +76,7 @@ const DoctorSearch = {
 
     container.innerHTML = doctors.map(doc => `
       <div class="doctor-card">
-        <img src="${doc.profile_image || 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&w=300&q=80'}" alt="${doc.name}" class="doctor-card-img">
+        <img src="${doc.profile_image || DEFAULT_DOCTOR_AVATAR}" alt="${doc.name}" class="doctor-card-img" style="background: var(--bg-primary);">
         <div class="doctor-card-info">
           <h3>${doc.name}</h3>
           <div class="doc-specialty">${doc.specialization} • ${doc.qualification || 'MBBS'}</div>
@@ -107,19 +109,18 @@ const DoctorSearch = {
       container.innerHTML = `
         <div class="card-panel">
           <div style="display: flex; gap: 2rem; align-items: flex-start; flex-wrap: wrap;">
-            <img src="${doc.profile_image}" style="width: 140px; height: 140px; border-radius: var(--radius-lg); object-fit: cover; border: 3px solid var(--accent-blue);">
+            <img src="${doc.profile_image || DEFAULT_DOCTOR_AVATAR}" style="width: 140px; height: 140px; border-radius: var(--radius-lg); object-fit: cover; border: 3px solid var(--accent-blue); background: var(--bg-primary);">
             <div style="flex: 1;">
               <h2 style="font-size: 2rem; font-weight: 700;">${doc.name}</h2>
-              <p style="color: var(--accent-blue); font-weight: 600; font-size: 1.1rem;">${doc.specialization} — ${doc.qualification}</p>
-              <p style="color: var(--text-secondary); margin: 0.5rem 0;">🏥 ${doc.hospital} | ⏱ ${doc.experience_years} Years Experience</p>
+              <p style="color: var(--accent-blue); font-weight: 600; font-size: 1.1rem;">${doc.specialization} — ${doc.qualification || 'MBBS'}</p>
+              <p style="color: var(--text-secondary); margin: 0.5rem 0;">🏥 ${doc.hospital || 'Specialized Clinic'} | ⏱ ${doc.experience_years || 5} Years Experience</p>
               <div style="display: flex; gap: 1rem; margin: 1rem 0;">
-                <span class="badge badge-active">Rating: ${doc.rating} ★</span>
-                <span class="badge badge-patient">Consultation Fee: ৳${doc.fee}</span>
+                <span class="badge badge-active">Rating: ${doc.rating || 4.8} ★</span>
+                <span class="badge badge-patient">Consultation Fee: ৳${doc.fee || 1000}</span>
               </div>
               <p style="color: var(--text-primary); margin-bottom: 1.5rem;">${doc.about || 'Experienced medical professional committed to providing exceptional care.'}</p>
-              <button class="btn btn-primary" onclick="DoctorSearch.openBookingModal(${doc.id}, '${doc.name.replace(/'/g, "\\'")}', ${doc.fee})">Book Instant Appointment</button>
+              <button class="btn btn-primary" onclick="DoctorSearch.openBookingModal(${doc.id}, '${doc.name.replace(/'/g, "\\'")}', ${doc.fee || 1000})">Book Instant Appointment</button>
             </div>
-          </div>
         </div>
 
         <div class="card-panel">
